@@ -59,8 +59,12 @@ co se zobrazí, a dívá se, co se uložilo do databáze.
 
 Platí všechna pravidla pro funkce z PHP_07 a PHP_08, navíc:
 
-- Hodnoty se do SQL dostanou **jen přes parametry** `?`. Proměnnou nikdy
+- Hodnoty se do SQL dostanou **jen přes pojmenované parametry**: v dotazu
+  `:nazev`, v poli parametrů `'nazev' => hodnota`. Proměnnou nikdy
   nevlepujte do SQL řetězce — ani „ošetřenou“.
+- Pole parametrů musí mít přesně ty názvy, které jsou v dotazu, a každý
+  název smí být v jednom dotazu jen jednou. Jinak PDO skončí chybou
+  `SQLSTATE[HY093]: Invalid parameter number`.
 - Data se ukládají **v původní podobě**, jak je uživatel napsal. Escapuje se
   až při výpisu do HTML přes `escapuj()`.
 - Funkce nic nevypisují, jen vrací hodnotu, a na `$_GET` ani `$_POST`
@@ -116,7 +120,7 @@ $db = pripojDatabazi(require __DIR__ . '/includes/db.php');
 ```
 
 **Očekávaný výsledek:** `vyberHodnotu($db, 'SELECT COUNT(*) FROM topics')`
-vrátí `9`, `vyberRadek($db, 'SELECT title FROM topics WHERE id = ?', [999])`
+vrátí `9`, `vyberRadek($db, 'SELECT title FROM topics WHERE id = :id', ['id' => 999])`
 vrátí `null`.
 
 ### ÚKOL 2 · Historická témata z databáze (`index.php`)
@@ -142,19 +146,24 @@ správnější nechat hledat databázi — vrátí jen to, co je potřeba.
 1. SQL dotaz poskládejte z podmínek a hodnoty sbírejte do pole parametrů:
 
    ```php
-   $sql = 'SELECT title, author, year, grade FROM topics WHERE title LIKE ?';
-   $parametry = ['%' . $search . '%'];
+   $sql = 'SELECT title, author, year, grade FROM topics WHERE title LIKE :hledat';
+   $parametry = ['hledat' => '%' . $search . '%'];
    ```
 
-   Je-li vybraný rok (`$year !== 0`), přidejte `' AND year = ?'` a rok do
-   pole: `$parametry[] = $year;`.
+   Je-li vybraný rok (`$year !== 0`), přidejte `' AND year = :rok'` a rok do
+   pole: `$parametry['rok'] = $year;`.
 2. Filtr podle známek z bonusu PHP_08 převeďte také. Seznam hodnot nejde
-   předat jedním otazníkem, každá hodnota potřebuje svůj:
+   předat jedním parametrem, každá známka potřebuje vlastní
+   (`:znamka0`, `:znamka1`, …):
 
    ```php
    if ($grades !== []) {
-       $sql .= ' AND grade IN (' . implode(', ', array_fill(0, count($grades), '?')) . ')';
-       $parametry = array_merge($parametry, $grades);
+       $nazvy = [];
+       foreach ($grades as $i => $znamka) {
+           $nazvy[] = ':znamka' . $i;
+           $parametry['znamka' . $i] = $znamka;
+       }
+       $sql .= ' AND grade IN (' . implode(', ', $nazvy) . ')';
    }
    ```
 
@@ -181,8 +190,8 @@ doplní databáze sama):
 
 1. Uvnitř `if ($chyby === [])`, **před** `presmeruj(…)`, zavolejte
    `proved()` s dotazem
-   `INSERT INTO messages (name, email, type, message) VALUES (?, ?, ?, ?)`
-   a hodnotami `$jmeno`, `$email`, `$typ`, `$zprava`.
+   `INSERT INTO messages (name, email, type, message) VALUES (:jmeno, :email, :typ, :zprava)`
+   a polem `['jmeno' => $jmeno, 'email' => $email, 'typ' => $typ, 'zprava' => $zprava]`.
 2. Hodnoty před uložením neupravujte ani neescapujte. Kontrola CSRF tokenu
    zůstává úplně na začátku zpracování.
 
@@ -244,9 +253,9 @@ Dotazů bude přibývat. Ukazujte jich **5 na stránku**:
 
 1. Číslo stránky načtěte z adresy:
    `$strana = nactiCislo($_GET, 'strana', 1, 1000) ?? 1;`
-2. Do dotazu z úkolu 5 přidejte `LIMIT ? OFFSET ?` s parametry
-   `[5, ($strana - 1) * 5]`. `LIMIT ?` funguje díky
-   `PDO::ATTR_EMULATE_PREPARES => false` z úkolu 1.
+2. Do dotazu z úkolu 5 přidejte `LIMIT :limit OFFSET :offset` s parametry
+   `['limit' => 5, 'offset' => ($strana - 1) * 5]`. `LIMIT :limit` funguje
+   díky `PDO::ATTR_EMULATE_PREPARES => false` z úkolu 1.
 3. Pod seznam přidejte odkazy
    `<a href="dotazy.php?strana=2">Další strana</a>` (jen když další stránka
    existuje: `$strana * 5 < $pocet`) a `Předchozí strana` (jen když
@@ -282,7 +291,8 @@ Stejné jako v předchozích cvičeních, navíc z přednášek o databázi:
 - **Funkce knihovny** česky podle přednášky (`pripojDatabazi`,
   `vyberRadky`), tabulky a sloupce anglicky jako klíče dat aplikace
   (`title`, `author`).
-- **Hodnoty do SQL jen přes parametry** `?`, nikdy skládáním řetězců.
+- **Hodnoty do SQL jen přes pojmenované parametry** `:nazev`, nikdy
+  skládáním řetězců.
 - **Data ukládat neupravená, vypisovat přes `escapuj()`.**
 - **Přihlašovací údaje** jen v `includes/db.php`, mimo git.
 
