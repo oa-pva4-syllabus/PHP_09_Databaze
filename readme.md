@@ -154,12 +154,13 @@ správnější nechat hledat databázi — vrátí jen to, co je potřeba.
    pole: `$parametry['rok'] = $year;`.
 2. Filtr podle známek z bonusu PHP_08 převeďte také. Seznam hodnot nejde
    předat jedním parametrem, každá známka potřebuje vlastní
-   (`:znamka0`, `:znamka1`, …):
+   (`:znamka0`, `:znamka1`, …). `array_values()` zajistí, že se do názvu
+   parametru (a tím do SQL) nedostane klíč pole, který poslal uživatel:
 
    ```php
    if ($grades !== []) {
        $nazvy = [];
-       foreach ($grades as $i => $znamka) {
+       foreach (array_values($grades) as $i => $znamka) {
            $nazvy[] = ':znamka' . $i;
            $parametry['znamka' . $i] = $znamka;
        }
