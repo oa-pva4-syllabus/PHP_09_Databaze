@@ -75,12 +75,21 @@ Platí všechna pravidla pro funkce z PHP_07 a PHP_08, navíc:
 1. V `includes/config.php` přepište `yourName` na své jméno a verzi
    aplikace zvyšte na `1.6`.
 2. Spusťte databázový server (FlyEnv nebo XAMPP) a nahrajte databázi ze
-   souboru `sql/maturita.sql` — v phpMyAdminu přes *Import*, nebo
-   v terminálu ve složce cvičení:
+   souboru `sql/maturita.sql`. Nejjednodušší je phpMyAdmin: záložka
+   *Import*, vyberte soubor a potvrďte *Importovat*. V terminálu ve složce
+   cvičení (funguje v PowerShellu, cmd i bashi):
 
    ```sh
-   mysql -u root -p < sql/maturita.sql
+   mysql -u root -p -e "source sql/maturita.sql"
    ```
+
+   - Na výzvu `Enter password:` zadejte heslo uživatele `root`. V XAMPP je
+     prázdné, stačí Enter.
+   - Když terminál příkaz `mysql` nezná, není jeho složka v PATH. Spusťte
+     ho celou cestou (u XAMPP `C:\xampp\mysql\bin\mysql.exe`), nebo
+     použijte phpMyAdmin.
+   - Zápis `mysql -u root -p < sql/maturita.sql` z návodů na internetu
+     v PowerShellu nefunguje, znak `<` tam neznamená čtení ze souboru.
 
    Vznikne databáze `maturita` se třemi tabulkami (`topics`,
    `consultations`, `messages`) a uživatel `maturita` s heslem `maturita`,
